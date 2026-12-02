@@ -2,10 +2,10 @@ package com.example
 
 import android.app.Application
 import android.util.Log
-import com.example.core.firebase.configureAppCheck
 import com.example.core.notifications.TradeNotificationHelper
 import com.example.core.service.ScalpingRuntimeManager
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestoreSettings
@@ -15,7 +15,9 @@ class AurumScalpApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        configureAppCheck(this, null)
+        if (FirebaseApp.getApps(this).isEmpty()) {
+            FirebaseApp.initializeApp(this)
+        }
         TradeNotificationHelper.ensureChannels(this)
         configureBoundedFirestoreCache()
 

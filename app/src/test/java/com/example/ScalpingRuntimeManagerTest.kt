@@ -56,8 +56,14 @@ class ScalpingRuntimeManagerTest {
 
         val webClientId = context.getString(R.string.default_web_client_id)
         val databaseId = context.getString(R.string.firestore_database_id)
-        assertTrue(webClientId.isNotBlank())
+        val projectId = context.getString(R.string.project_id)
+        val googleAppId = context.getString(R.string.google_app_id)
+        val googleApiKey = context.getString(R.string.google_api_key)
+        assertTrue(webClientId.endsWith(".apps.googleusercontent.com"))
         assertTrue(databaseId.isNotBlank())
+        assertTrue(projectId.isNotBlank() && projectId != "remixed-project-id" && !projectId.contains("placeholder", ignoreCase = true))
+        assertTrue(googleAppId.startsWith("1:") && googleAppId.contains(":android:"))
+        assertTrue(googleApiKey.startsWith("AIza"))
     }
 
     @Test

@@ -15,6 +15,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.data.repository.isTransientFirestoreError
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,13 @@ class ScalpingKeepAliveWorker(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
+        if (FirebaseApp.getApps(applicationContext).isEmpty()) {
+            FirebaseApp.initializeApp(applicationContext)
+        }
+        if (FirebaseApp.getApps(applicationContext).isEmpty()) {
+            Log.w(TAG, "FirebaseApp unavailable in WorkManager worker; skipping background sync pulse")
+            return Result.success()
+        }
         val uid = Firebase.auth.currentUser?.uid
         if (uid.isNullOrBlank()) {
             cancelAll(applicationContext)
