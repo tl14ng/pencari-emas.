@@ -134,10 +134,10 @@ fun StrategyAiScreen(viewModel: TradingViewModel) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         (configState as? UiState.Error)?.let { err ->
-            item { ErrorBanner(err.message) }
+            item { ErrorBanner(err.message, onRetry = { viewModel.retryCloudSync() }) }
         }
         (aiListState as? UiState.Error)?.let { err ->
-            item { ErrorBanner(err.message) }
+            item { ErrorBanner(err.message, onRetry = { viewModel.retryCloudSync() }) }
         }
 
         // Best Strategy for Current Market Conditions Card

@@ -120,7 +120,8 @@ fun RiskManagementScreen(
         dailyDrawdownPct = dailyDrawdownPct,
         atr14 = quote.atr14,
         onBack = onBack,
-        onSaveRiskSettings = { updated -> viewModel.saveBotConfig(updated) }
+        onSaveRiskSettings = { updated -> viewModel.saveBotConfig(updated) },
+        onRetryCloudSync = { viewModel.retryCloudSync() }
     )
 }
 
@@ -132,7 +133,8 @@ fun RiskManagementContent(
     dailyDrawdownPct: Double,
     atr14: Double,
     onBack: () -> Unit,
-    onSaveRiskSettings: (BotConfig) -> Unit
+    onSaveRiskSettings: (BotConfig) -> Unit,
+    onRetryCloudSync: (() -> Unit)? = null
 ) {
     val strings = LocalStrings.current
     val configLoaded = configState is UiState.Success
@@ -245,7 +247,7 @@ fun RiskManagementContent(
 
         if (configState is UiState.Error) {
             item {
-                ErrorBanner(configState.message)
+                ErrorBanner(configState.message, onRetry = onRetryCloudSync)
             }
         } else if (configState is UiState.Loading) {
             item {

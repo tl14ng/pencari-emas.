@@ -73,7 +73,7 @@ fun BacktestScreen(viewModel: TradingViewModel) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (historyState is UiState.Error) {
-            item { ErrorBanner((historyState as UiState.Error).message) }
+            item { ErrorBanner((historyState as UiState.Error).message, onRetry = { viewModel.retryCloudSync() }) }
         }
         item {
             Surface(

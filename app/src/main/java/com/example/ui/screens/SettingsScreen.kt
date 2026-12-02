@@ -1,7 +1,12 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
@@ -64,6 +69,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Sync
 import com.example.core.i18n.LocalStrings
 import com.example.core.notifications.TradeNotificationHelper
 import com.example.core.security.BiometricHelper
@@ -100,6 +106,8 @@ fun SettingsScreen(
     val measuredLatency by viewModel.measuredMt5LatencyMs.collectAsStateWithLifecycle()
     val tgConnectionState by viewModel.telegramConnectionState.collectAsStateWithLifecycle()
     val locationTimeInfo by viewModel.locationTimeInfo.collectAsStateWithLifecycle()
+    val isServiceRunning by viewModel.isServiceRunning.collectAsStateWithLifecycle()
+    val isWatchdogScheduled by viewModel.isWatchdogScheduled.collectAsStateWithLifecycle()
     val activeTimeZone = remember(locationTimeInfo.zoneId) { locationTimeInfo.toTimeZone() }
     val configLoaded = configState is UiState.Success
     val config = (configState as? UiState.Success)?.data ?: BotConfig()
@@ -138,12 +146,14 @@ fun SettingsScreen(
     }
 
     var hasNotifPerm by remember { mutableStateOf(TradeNotificationHelper.hasNotificationPermission(context)) }
+    var ignoringBatteryOpt by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
     var pendingTestPush by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasNotifPerm = TradeNotificationHelper.hasNotificationPermission(context)
+                ignoringBatteryOpt = isIgnoringBatteryOptimizations(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -174,7 +184,10 @@ fun SettingsScreen(
     ) {
         if (configState is UiState.Error) {
             item {
-                ErrorBanner((configState as UiState.Error).message)
+                ErrorBanner(
+                    message = (configState as UiState.Error).message,
+                    onRetry = { viewModel.retryCloudSync() }
+                )
             }
         }
         item {
@@ -553,6 +566,52 @@ fun SettingsScreen(
             }
         }
 
+        // 24/7 Background Watchdog & Battery Optimization
+        item {
+            SettingsCard(title = strings.bgStabilitySection, icon = Icons.Rounded.Sync) {
+                val watchdogActive = config.botRunning || isServiceRunning || isWatchdogScheduled
+                Surface(
+                    color = (if (watchdogActive) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant)
+                        .copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (watchdogActive) strings.watchdogActiveStatus else strings.watchdogStandbyStatus,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (watchdogActive) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+
+                Text(
+                    text = if (ignoringBatteryOpt) strings.batteryUnrestrictedStatus else strings.batteryRestrictedStatus,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (ignoringBatteryOpt) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary
+                )
+
+                if (!ignoringBatteryOpt) {
+                    OutlinedButton(
+                        onClick = {
+                            val optIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                            val fallbackIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.fromParts("package", context.packageName, null)
+                            }
+                            runCatching { context.startActivity(optIntent) }
+                                .onFailure { runCatching { context.startActivity(fallbackIntent) } }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("battery_optimization_settings_button")
+                    ) {
+                        Text(strings.openBatterySettingsBtn, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        }
+
         // Account & Sign Out
         item {
             Surface(
@@ -658,5 +717,14 @@ private fun SettingsCard(
             }
             content()
         }
+    }
+}
+
+private fun isIgnoringBatteryOptimizations(context: Context): Boolean {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        pm?.isIgnoringBatteryOptimizations(context.packageName) == true
+    } else {
+        true
     }
 }

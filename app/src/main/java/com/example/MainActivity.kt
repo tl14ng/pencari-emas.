@@ -80,9 +80,10 @@ import com.example.core.i18n.LocalStrings
 import com.example.core.i18n.stringsFor
 import com.example.core.notifications.TradeNotificationHelper
 import com.example.core.security.BiometricHelper
+import com.example.core.service.ScalpingBotForegroundService
+import com.example.core.service.ScalpingRuntimeManager
 import com.example.data.ai.StrategyDiscoveryRepository
 import com.example.data.model.ThemeMode
-import com.example.data.network.TelegramAndMt5Client
 import com.example.data.repository.TradingRepository
 import com.example.data.repository.UserPreferencesRepository
 import com.example.data.repository.UserPrefs
@@ -195,9 +196,13 @@ private fun AppRoot(
             val nextUid = nextUser?.uid
             val prevUid = lastAuthenticatedUid
             if (prevUid != null && nextUid != prevUid) {
+                ScalpingBotForegroundService.stop(activity.applicationContext)
+                ScalpingRuntimeManager.stopSession()
                 activity.viewModelStore.clear()
             }
             if (nextUid == null) {
+                ScalpingBotForegroundService.stop(activity.applicationContext)
+                ScalpingRuntimeManager.stopSession()
                 terminalUnlocked = !latestUserPrefs.biometricEnabled
                 lastAuthenticatedUid = null
             } else {
@@ -336,7 +341,7 @@ private fun AuthenticatedTerminal(
                     repository = TradingRepository(db),
                     prefsRepo = prefsRepo,
                     aiRepo = StrategyDiscoveryRepository(),
-                    networkClient = TelegramAndMt5Client(),
+                    networkClient = ScalpingRuntimeManager.getOrCreateNetworkClient(),
                     currentUserId = currentUserId
                 )
             }

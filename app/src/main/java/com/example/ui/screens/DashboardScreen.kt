@@ -110,6 +110,7 @@ fun DashboardScreen(
     val candles by viewModel.candles.collectAsStateWithLifecycle()
     val quote by viewModel.quote.collectAsStateWithLifecycle()
     val activePositions by viewModel.activePositions.collectAsStateWithLifecycle()
+    val isServiceRunning by viewModel.isServiceRunning.collectAsStateWithLifecycle()
     val locationTimeInfo by viewModel.locationTimeInfo.collectAsStateWithLifecycle()
     val activeTimeZone = remember(locationTimeInfo.zoneId) { locationTimeInfo.toTimeZone() }
     var dayTick by remember { mutableLongStateOf(0L) }
@@ -221,12 +222,18 @@ fun DashboardScreen(
     ) {
         if (configState is UiState.Error) {
             item {
-                ErrorBanner((configState as UiState.Error).message)
+                ErrorBanner(
+                    message = (configState as UiState.Error).message,
+                    onRetry = { viewModel.retryCloudSync() }
+                )
             }
         }
         if (logsState is UiState.Error) {
             item {
-                ErrorBanner((logsState as UiState.Error).message)
+                ErrorBanner(
+                    message = (logsState as UiState.Error).message,
+                    onRetry = { viewModel.retryCloudSync() }
+                )
             }
         }
 
@@ -279,7 +286,11 @@ fun DashboardScreen(
                                                 .background(if (config.botRunning) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant)
                                         )
                                         Text(
-                                            text = if (config.botRunning) strings.botRunning247 else strings.botPaused,
+                                            text = when {
+                                                config.botRunning && isServiceRunning -> strings.bgServiceActiveBadge
+                                                config.botRunning -> strings.botRunning247
+                                                else -> strings.botPaused
+                                            },
                                             style = MaterialTheme.typography.labelSmall,
                                             color = if (config.botRunning) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
@@ -874,17 +885,43 @@ private fun DashboardLocationClockBar(
 }
 
 @Composable
-fun ErrorBanner(message: String) {
+fun ErrorBanner(
+    message: String,
+    onRetry: (() -> Unit)? = null
+) {
+    val strings = LocalStrings.current
     Surface(
         color = MaterialTheme.colorScheme.errorContainer,
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(
-            text = message,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(12.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = message,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+            if (onRetry != null) {
+                TextButton(
+                    onClick = onRetry,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("retry_sync_button")
+                ) {
+                    Text(
+                        text = strings.retrySyncBtn,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
     }
 }

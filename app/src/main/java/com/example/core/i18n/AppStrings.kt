@@ -165,7 +165,19 @@ data class AppStrings(
     val locationFollowVpsLabel: String,
     val locationPermissionDeniedHint: String,
     val locationSyncSuccessPrefix: String,
-    val locationUnavailableHint: String
+    val locationUnavailableHint: String,
+    val serviceRunningTitle: String,
+    val pauseBotNotifAction: String,
+    val retrySyncBtn: String,
+    val bgServiceActiveBadge: String,
+    val bgStabilitySection: String,
+    val watchdogActiveStatus: String,
+    val watchdogStandbyStatus: String,
+    val batteryUnrestrictedStatus: String,
+    val batteryRestrictedStatus: String,
+    val openBatterySettingsBtn: String,
+    val fgsTimeoutTitle: String,
+    val fgsTimeoutBody: String
 )
 
 val IndonesianStrings = AppStrings(
@@ -330,7 +342,19 @@ val IndonesianStrings = AppStrings(
     locationFollowVpsLabel = "Ikuti Server VPS",
     locationPermissionDeniedHint = "Izin lokasi ditolak; menggunakan zona waktu sistem perangkat.",
     locationSyncSuccessPrefix = "Jam disesuaikan dengan lokasi",
-    locationUnavailableHint = "Koordinat lokasi belum tersedia; menggunakan zona waktu sistem perangkat."
+    locationUnavailableHint = "Koordinat lokasi belum tersedia; menggunakan zona waktu sistem perangkat.",
+    serviceRunningTitle = "AurumScalp Bot 24/7 Aktif",
+    pauseBotNotifAction = "Jeda Bot",
+    retrySyncBtn = "Sinkronkan Ulang",
+    bgServiceActiveBadge = "Layanan 24/7 Aktif",
+    bgStabilitySection = "Stabilitas Background 24/7 & Baterai",
+    watchdogActiveStatus = "Watchdog WorkManager + Cloud Sync 24/7 aktif",
+    watchdogStandbyStatus = "Watchdog siaga (aktif otomatis saat Bot 24/7 dinyalakan)",
+    batteryUnrestrictedStatus = "Optimasi baterai nonaktif (Tanpa Batasan — optimal 24/7)",
+    batteryRestrictedStatus = "Optimasi baterai masih membatasi background; ketuk untuk mengatur ke Tanpa Batasan",
+    openBatterySettingsBtn = "Atur Baterai Tanpa Batasan",
+    fgsTimeoutTitle = "Bot Beralih ke Mode Watchdog 24/7",
+    fgsTimeoutBody = "Kuota real-time 6 jam Android terpenuhi; WorkManager tetap menjaga sinkronisasi cloud & risk guard. Ketuk untuk reset mode real-time."
 )
 
 val EnglishStrings = AppStrings(
@@ -495,7 +519,19 @@ val EnglishStrings = AppStrings(
     locationFollowVpsLabel = "Follow VPS Server",
     locationPermissionDeniedHint = "Location permission denied; using device system timezone.",
     locationSyncSuccessPrefix = "Clock synced to location",
-    locationUnavailableHint = "Location fix unavailable; using device system timezone."
+    locationUnavailableHint = "Location fix unavailable; using device system timezone.",
+    serviceRunningTitle = "AurumScalp 24/7 Bot Active",
+    pauseBotNotifAction = "Pause Bot",
+    retrySyncBtn = "Retry Cloud Sync",
+    bgServiceActiveBadge = "24/7 Service Active",
+    bgStabilitySection = "24/7 Background Stability & Battery",
+    watchdogActiveStatus = "WorkManager Watchdog + 24/7 Cloud Sync active",
+    watchdogStandbyStatus = "Watchdog on standby (auto-armed when 24/7 Bot starts)",
+    batteryUnrestrictedStatus = "Battery optimization disabled (Unrestricted — optimal 24/7)",
+    batteryRestrictedStatus = "System battery optimization may throttle background sync; tap to allow Unrestricted",
+    openBatterySettingsBtn = "Open Battery Settings",
+    fgsTimeoutTitle = "Bot Switched to 24/7 Watchdog Mode",
+    fgsTimeoutBody = "Android's 6h real-time quota reached; WorkManager keeps cloud sync & risk guard running. Tap to reset real-time mode."
 )
 
 fun stringsFor(language: AppLanguage): AppStrings = when (language) {

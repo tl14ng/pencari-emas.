@@ -98,7 +98,7 @@ fun LogsScreen(viewModel: TradingViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (logsState is UiState.Error) {
-            item { ErrorBanner((logsState as UiState.Error).message) }
+            item { ErrorBanner((logsState as UiState.Error).message, onRetry = { viewModel.retryCloudSync() }) }
         }
         item {
             Row(

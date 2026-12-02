@@ -18,6 +18,7 @@ object TradeNotificationHelper {
     const val CHANNEL_TRADES = "aurum_trade_executions"
     const val CHANNEL_RISK = "aurum_risk_alerts"
     const val CHANNEL_REMINDERS = "aurum_daily_reminders"
+    const val CHANNEL_SERVICE = "aurum_247_bot_service"
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -37,7 +38,15 @@ object TradeNotificationHelper {
                     CHANNEL_REMINDERS,
                     "Daily Strategy Review",
                     NotificationManager.IMPORTANCE_DEFAULT
-                ).apply { description = "Customizable daily reminders to audit performance and risk." }
+                ).apply { description = "Customizable daily reminders to audit performance and risk." },
+                NotificationChannel(
+                    CHANNEL_SERVICE,
+                    "24/7 Bot Execution Service",
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = "Keeps XAUUSD monitoring and cloud risk guard running 24/7."
+                    setShowBadge(false)
+                }
             )
             channels.forEach { manager.createNotificationChannel(it) }
         }
@@ -52,6 +61,38 @@ object TradeNotificationHelper {
         } else {
             true
         }
+    }
+
+    fun buildForegroundServiceNotification(
+        context: Context,
+        title: String,
+        body: String,
+        pauseLabel: String,
+        pauseIntent: PendingIntent
+    ): android.app.Notification {
+        ensureChannels(context)
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val contentPendingIntent = PendingIntent.getActivity(
+            context,
+            40901,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        return NotificationCompat.Builder(context, CHANNEL_SERVICE)
+            .setSmallIcon(R.drawable.ic_stat_aurum)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setContentIntent(contentPendingIntent)
+            .addAction(0, pauseLabel, pauseIntent)
+            .build()
     }
 
     fun sendNotification(
