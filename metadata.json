@@ -1,0 +1,6 @@
+{
+  "name": "AurumScalp",
+  "description": "XAUUSD MetaTrader 5 scalping bot command center with automated risk management, backtesting, AI strategy discovery, Telegram alerts, and encrypted cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

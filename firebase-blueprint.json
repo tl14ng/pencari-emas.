@@ -1,0 +1,147 @@
+{
+  "entities": {
+    "BotConfig": {
+      "title": "BotConfig",
+      "description": "Cloud-synced XAUUSD MetaTrader 5 scalping bot configuration and automated risk management parameters.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID of the owner." },
+        "botRunning": { "type": "boolean", "description": "Whether 24/7 cloud scalping execution is enabled." },
+        "strategyName": { "type": "string", "description": "Active scalping strategy display name." },
+        "strategyMode": { "type": "string", "description": "Algorithm mode identifier." },
+        "timeframe": { "type": "string", "description": "Primary execution chart timeframe." },
+        "lotSize": { "type": "number", "description": "Base lot size for XAUUSD orders." },
+        "maxRiskPercent": { "type": "number", "description": "Maximum capital risk per trade in percent." },
+        "maxDailyDrawdownPercent": { "type": "number", "description": "Daily equity stop threshold in percent." },
+        "stopLossAtrMult": { "type": "number", "description": "ATR multiplier for automated stop loss." },
+        "takeProfitAtrMult": { "type": "number", "description": "ATR multiplier for automated take profit." },
+        "trailingStopPips": { "type": "number", "description": "Trailing stop distance in pips." },
+        "maxSpreadPips": { "type": "number", "description": "Maximum allowed XAUUSD spread in pips before blocking order." },
+        "emaFastPeriod": { "type": "integer", "description": "Fast EMA lookback period." },
+        "emaSlowPeriod": { "type": "integer", "description": "Slow EMA lookback period." },
+        "rsiPeriod": { "type": "integer", "description": "RSI oscillator period." },
+        "sessionFilter": { "type": "string", "description": "Active trading session window." },
+        "cloudServerRegion": { "type": "string", "description": "Low-latency cloud VPS region." },
+        "heartbeatLatencyMs": { "type": "integer", "description": "Measured execution latency in milliseconds." },
+        "telegramAlertsEnabled": { "type": "boolean", "description": "Send instant Telegram notifications on fills." },
+        "pushAlertsEnabled": { "type": "boolean", "description": "Send instant mobile push notifications." },
+        "mt5BridgeUrl": { "type": "string", "description": "Optional user MT5 REST bridge endpoint URL." },
+        "mt5AccountLogin": { "type": "string", "description": "MetaTrader 5 account login identifier." },
+        "encryptedSecretsBlob": { "type": "string", "description": "AES-256-GCM encrypted credentials payload." },
+        "tradeDirection": { "type": "string", "enum": ["BOTH", "LONG_ONLY", "SHORT_ONLY"], "description": "Allowed execution direction bias (Long, Short, or Both)." },
+        "autoSelectBestStrategy": { "type": "boolean", "description": "Automatically adapt strategy mode and Long/Short bias to current market regime." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": [
+        "userId", "botRunning", "strategyName", "strategyMode", "timeframe",
+        "lotSize", "maxRiskPercent", "maxDailyDrawdownPercent", "stopLossAtrMult",
+        "takeProfitAtrMult", "trailingStopPips", "maxSpreadPips", "emaFastPeriod",
+        "emaSlowPeriod", "rsiPeriod", "sessionFilter", "cloudServerRegion",
+        "heartbeatLatencyMs", "telegramAlertsEnabled", "pushAlertsEnabled",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "TradeLog": {
+      "title": "TradeLog",
+      "description": "Executed XAUUSD scalping trade record with entry/exit, P&L, latency, and notification state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "symbol": { "type": "string", "description": "Trading instrument symbol (XAUUSD)." },
+        "side": { "type": "string", "enum": ["BUY", "SELL"], "description": "Order direction." },
+        "entryPrice": { "type": "number", "description": "Fill entry price." },
+        "exitPrice": { "type": "number", "description": "Fill exit price." },
+        "lotSize": { "type": "number", "description": "Executed lot volume." },
+        "stopLoss": { "type": "number", "description": "Stop loss price level." },
+        "takeProfit": { "type": "number", "description": "Take profit price level." },
+        "profitUsd": { "type": "number", "description": "Realized profit or loss in USD." },
+        "pips": { "type": "number", "description": "Realized pips captured." },
+        "win": { "type": "boolean", "description": "True if trade closed in profit." },
+        "executionLatencyMs": { "type": "integer", "description": "Order execution latency in ms." },
+        "strategyTag": { "type": "string", "description": "Strategy identifier." },
+        "telegramNotified": { "type": "boolean", "description": "Whether Telegram alert was dispatched." },
+        "executionSource": { "type": "string", "enum": ["MT5_BRIDGE", "QUANT_ENGINE"], "description": "Execution backend." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "symbol", "side", "entryPrice", "exitPrice", "lotSize",
+        "stopLoss", "takeProfit", "profitUsd", "pips", "win",
+        "executionLatencyMs", "strategyTag", "telegramNotified",
+        "executionSource", "createdAt", "updatedAt"
+      ]
+    },
+    "BacktestRun": {
+      "title": "BacktestRun",
+      "description": "Saved historical XAUUSD scalping backtest summary metrics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "strategyName": { "type": "string", "description": "Tested strategy name." },
+        "timeframe": { "type": "string", "description": "Tested timeframe." },
+        "periodDays": { "type": "integer", "description": "Lookback horizon in days." },
+        "totalTrades": { "type": "integer", "description": "Simulated trade count." },
+        "winRatePercent": { "type": "number", "description": "Winning trades percentage." },
+        "profitFactor": { "type": "number", "description": "Gross profit over gross loss." },
+        "maxDrawdownPercent": { "type": "number", "description": "Maximum peak-to-trough drawdown." },
+        "netProfitUsd": { "type": "number", "description": "Net simulated return in USD." },
+        "sharpeRatio": { "type": "number", "description": "Risk-adjusted Sharpe ratio." },
+        "spreadPips": { "type": "number", "description": "Simulated broker spread in pips." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": [
+        "userId", "strategyName", "timeframe", "periodDays", "totalTrades",
+        "winRatePercent", "profitFactor", "maxDrawdownPercent", "netProfitUsd",
+        "sharpeRatio", "spreadPips", "createdAt", "updatedAt"
+      ]
+    },
+    "AiStrategy": {
+      "title": "AiStrategy",
+      "description": "Machine learning / Gemini-discovered adaptive XAUUSD scalping strategy preset.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "title": { "type": "string", "description": "Strategy title." },
+        "marketRegime": { "type": "string", "description": "Detected market regime." },
+        "rationale": { "type": "string", "description": "AI quantitative reasoning." },
+        "emaFast": { "type": "integer", "description": "Recommended fast EMA." },
+        "emaSlow": { "type": "integer", "description": "Recommended slow EMA." },
+        "rsiPeriod": { "type": "integer", "description": "Recommended RSI period." },
+        "stopLossAtrMult": { "type": "number", "description": "Recommended SL ATR multiplier." },
+        "takeProfitAtrMult": { "type": "number", "description": "Recommended TP ATR multiplier." },
+        "maxSpreadPips": { "type": "number", "description": "Recommended max spread in pips." },
+        "estimatedWinRate": { "type": "number", "description": "Estimated win rate from regime fit." },
+        "confidenceScore": { "type": "integer", "description": "Model confidence 0-100." },
+        "recommendedDirection": { "type": "string", "enum": ["BOTH", "LONG_ONLY", "SHORT_ONLY"], "description": "Recommended directional bias for current market." },
+        "recommendedMode": { "type": "string", "enum": ["VWAP_EMA_SCALP", "LIQUIDITY_SWEEP", "ATR_BREAKOUT", "AI_ADAPTIVE"], "description": "Recommended execution algorithm mode." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": [
+        "userId", "title", "marketRegime", "rationale", "emaFast", "emaSlow",
+        "rsiPeriod", "stopLossAtrMult", "takeProfitAtrMult", "maxSpreadPips",
+        "estimatedWinRate", "confidenceScore", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/bot_config/{configId}": {
+      "schema": { "$ref": "#/entities/BotConfig" },
+      "description": "Per-user 24/7 bot configuration and risk settings."
+    },
+    "/users/{userId}/trade_logs/{tradeId}": {
+      "schema": { "$ref": "#/entities/TradeLog" },
+      "description": "Per-user real-time XAUUSD trade execution logs."
+    },
+    "/users/{userId}/backtests/{backtestId}": {
+      "schema": { "$ref": "#/entities/BacktestRun" },
+      "description": "Per-user backtest history and metrics."
+    },
+    "/users/{userId}/ai_strategies/{strategyId}": {
+      "schema": { "$ref": "#/entities/AiStrategy" },
+      "description": "Per-user AI-discovered adaptive XAUUSD scalping strategies."
+    }
+  }
+}

@@ -1,0 +1,255 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Validation Helpers
+    function isValidBotConfig(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.botRunning is bool &&
+             data.strategyName is string && data.strategyName.size() >= 1 && data.strategyName.size() <= 80 &&
+             data.strategyMode is string && data.strategyMode in ['VWAP_EMA_SCALP', 'LIQUIDITY_SWEEP', 'ATR_BREAKOUT', 'AI_ADAPTIVE'] &&
+             data.timeframe is string && data.timeframe in ['M1', 'M5', 'M15'] &&
+             data.lotSize is number && data.lotSize >= 0.01 && data.lotSize <= 100.0 &&
+             data.maxRiskPercent is number && data.maxRiskPercent >= 0.1 && data.maxRiskPercent <= 10.0 &&
+             data.maxDailyDrawdownPercent is number && data.maxDailyDrawdownPercent >= 0.5 && data.maxDailyDrawdownPercent <= 30.0 &&
+             data.stopLossAtrMult is number && data.stopLossAtrMult >= 0.5 && data.stopLossAtrMult <= 5.0 &&
+             data.takeProfitAtrMult is number && data.takeProfitAtrMult >= 0.3 && data.takeProfitAtrMult <= 8.0 &&
+             data.trailingStopPips is number && data.trailingStopPips >= 0.0 && data.trailingStopPips <= 500.0 &&
+             data.maxSpreadPips is number && data.maxSpreadPips >= 0.5 && data.maxSpreadPips <= 50.0 &&
+             data.emaFastPeriod is int && data.emaFastPeriod >= 3 && data.emaFastPeriod <= 50 &&
+             data.emaSlowPeriod is int && data.emaSlowPeriod >= 8 && data.emaSlowPeriod <= 200 &&
+             data.rsiPeriod is int && data.rsiPeriod >= 5 && data.rsiPeriod <= 30 &&
+             data.sessionFilter is string && data.sessionFilter in ['LONDON_NY', 'ALL_24H', 'LONDON', 'NEW_YORK'] &&
+             data.cloudServerRegion is string && data.cloudServerRegion.size() >= 2 && data.cloudServerRegion.size() <= 40 &&
+             data.heartbeatLatencyMs is int && data.heartbeatLatencyMs >= 1 && data.heartbeatLatencyMs <= 5000 &&
+             data.telegramAlertsEnabled is bool &&
+             data.pushAlertsEnabled is bool &&
+             (!('mt5BridgeUrl' in data) || (data.mt5BridgeUrl is string && data.mt5BridgeUrl.size() <= 300)) &&
+             (!('mt5AccountLogin' in data) || (data.mt5AccountLogin is string && data.mt5AccountLogin.size() <= 40)) &&
+             (!('encryptedSecretsBlob' in data) || (data.encryptedSecretsBlob is string && data.encryptedSecretsBlob.size() <= 2048)) &&
+             (!('tradeDirection' in data) || (data.tradeDirection is string && data.tradeDirection in ['BOTH', 'LONG_ONLY', 'SHORT_ONLY'])) &&
+             (!('autoSelectBestStrategy' in data) || data.autoSelectBestStrategy is bool);
+    }
+
+    function isValidTradeLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 3 && data.symbol.size() <= 16 &&
+             data.side is string && data.side in ['BUY', 'SELL'] &&
+             data.entryPrice is number && data.entryPrice > 0.0 && data.entryPrice < 1000000.0 &&
+             data.exitPrice is number && data.exitPrice > 0.0 && data.exitPrice < 1000000.0 &&
+             data.lotSize is number && data.lotSize >= 0.01 && data.lotSize <= 100.0 &&
+             data.stopLoss is number && data.stopLoss >= 0.0 && data.stopLoss < 1000000.0 &&
+             data.takeProfit is number && data.takeProfit >= 0.0 && data.takeProfit < 1000000.0 &&
+             data.profitUsd is number && data.profitUsd >= -1000000.0 && data.profitUsd <= 1000000.0 &&
+             data.pips is number && data.pips >= -10000.0 && data.pips <= 10000.0 &&
+             data.win is bool &&
+             data.executionLatencyMs is int && data.executionLatencyMs >= 0 && data.executionLatencyMs <= 60000 &&
+             data.strategyTag is string && data.strategyTag.size() >= 1 && data.strategyTag.size() <= 80 &&
+             data.telegramNotified is bool &&
+             data.executionSource is string && data.executionSource in ['MT5_BRIDGE', 'QUANT_ENGINE'];
+    }
+
+    function isValidBacktestRun(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.strategyName is string && data.strategyName.size() >= 1 && data.strategyName.size() <= 80 &&
+             data.timeframe is string && data.timeframe in ['M1', 'M5', 'M15'] &&
+             data.periodDays is int && data.periodDays >= 1 && data.periodDays <= 3650 &&
+             data.totalTrades is int && data.totalTrades >= 0 && data.totalTrades <= 100000 &&
+             data.winRatePercent is number && data.winRatePercent >= 0.0 && data.winRatePercent <= 100.0 &&
+             data.profitFactor is number && data.profitFactor >= 0.0 && data.profitFactor <= 1000.0 &&
+             data.maxDrawdownPercent is number && data.maxDrawdownPercent >= 0.0 && data.maxDrawdownPercent <= 100.0 &&
+             data.netProfitUsd is number && data.netProfitUsd >= -10000000.0 && data.netProfitUsd <= 10000000.0 &&
+             data.sharpeRatio is number && data.sharpeRatio >= -20.0 && data.sharpeRatio <= 50.0 &&
+             data.spreadPips is number && data.spreadPips >= 0.0 && data.spreadPips <= 100.0;
+    }
+
+    function isValidAiStrategy(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.marketRegime is string && data.marketRegime.size() >= 1 && data.marketRegime.size() <= 80 &&
+             data.rationale is string && data.rationale.size() >= 1 && data.rationale.size() <= 1000 &&
+             data.emaFast is int && data.emaFast >= 3 && data.emaFast <= 50 &&
+             data.emaSlow is int && data.emaSlow >= 8 && data.emaSlow <= 200 &&
+             data.rsiPeriod is int && data.rsiPeriod >= 5 && data.rsiPeriod <= 30 &&
+             data.stopLossAtrMult is number && data.stopLossAtrMult >= 0.5 && data.stopLossAtrMult <= 5.0 &&
+             data.takeProfitAtrMult is number && data.takeProfitAtrMult >= 0.3 && data.takeProfitAtrMult <= 8.0 &&
+             data.maxSpreadPips is number && data.maxSpreadPips >= 0.5 && data.maxSpreadPips <= 50.0 &&
+             data.estimatedWinRate is number && data.estimatedWinRate >= 0.0 && data.estimatedWinRate <= 100.0 &&
+             data.confidenceScore is int && data.confidenceScore >= 0 && data.confidenceScore <= 100 &&
+             (!('recommendedDirection' in data) || (data.recommendedDirection is string && data.recommendedDirection in ['BOTH', 'LONG_ONLY', 'SHORT_ONLY'])) &&
+             (!('recommendedMode' in data) || (data.recommendedMode is string && data.recommendedMode in ['VWAP_EMA_SCALP', 'LIQUIDITY_SWEEP', 'ATR_BREAKOUT', 'AI_ADAPTIVE']));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create, update, delete: if false;
+
+      match /bot_config/{configId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(configId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(configId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'botRunning', 'strategyName', 'strategyMode', 'timeframe',
+                           'lotSize', 'maxRiskPercent', 'maxDailyDrawdownPercent', 'stopLossAtrMult',
+                           'takeProfitAtrMult', 'trailingStopPips', 'maxSpreadPips', 'emaFastPeriod',
+                           'emaSlowPeriod', 'rsiPeriod', 'sessionFilter', 'cloudServerRegion',
+                           'heartbeatLatencyMs', 'telegramAlertsEnabled', 'pushAlertsEnabled',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'botRunning', 'strategyName', 'strategyMode', 'timeframe',
+                           'lotSize', 'maxRiskPercent', 'maxDailyDrawdownPercent', 'stopLossAtrMult',
+                           'takeProfitAtrMult', 'trailingStopPips', 'maxSpreadPips', 'emaFastPeriod',
+                           'emaSlowPeriod', 'rsiPeriod', 'sessionFilter', 'cloudServerRegion',
+                           'heartbeatLatencyMs', 'telegramAlertsEnabled', 'pushAlertsEnabled',
+                           'mt5BridgeUrl', 'mt5AccountLogin', 'encryptedSecretsBlob',
+                           'tradeDirection', 'autoSelectBestStrategy',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidBotConfig(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(configId) &&
+                         isValidBotConfig(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'botRunning', 'strategyName', 'strategyMode', 'timeframe',
+                           'lotSize', 'maxRiskPercent', 'maxDailyDrawdownPercent', 'stopLossAtrMult',
+                           'takeProfitAtrMult', 'trailingStopPips', 'maxSpreadPips', 'emaFastPeriod',
+                           'emaSlowPeriod', 'rsiPeriod', 'sessionFilter', 'cloudServerRegion',
+                           'heartbeatLatencyMs', 'telegramAlertsEnabled', 'pushAlertsEnabled',
+                           'mt5BridgeUrl', 'mt5AccountLogin', 'encryptedSecretsBlob',
+                           'tradeDirection', 'autoSelectBestStrategy', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(configId);
+      }
+
+      match /trade_logs/{tradeId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(tradeId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(tradeId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'symbol', 'side', 'entryPrice', 'exitPrice', 'lotSize',
+                           'stopLoss', 'takeProfit', 'profitUsd', 'pips', 'win',
+                           'executionLatencyMs', 'strategyTag', 'telegramNotified',
+                           'executionSource', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'symbol', 'side', 'entryPrice', 'exitPrice', 'lotSize',
+                           'stopLoss', 'takeProfit', 'profitUsd', 'pips', 'win',
+                           'executionLatencyMs', 'strategyTag', 'telegramNotified',
+                           'executionSource', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidTradeLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(tradeId) &&
+                         isValidTradeLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['telegramNotified', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(tradeId);
+      }
+
+      match /backtests/{backtestId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(backtestId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(backtestId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'strategyName', 'timeframe', 'periodDays', 'totalTrades',
+                           'winRatePercent', 'profitFactor', 'maxDrawdownPercent', 'netProfitUsd',
+                           'sharpeRatio', 'spreadPips', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'strategyName', 'timeframe', 'periodDays', 'totalTrades',
+                           'winRatePercent', 'profitFactor', 'maxDrawdownPercent', 'netProfitUsd',
+                           'sharpeRatio', 'spreadPips', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidBacktestRun(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(backtestId);
+      }
+
+      match /ai_strategies/{strategyId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(strategyId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(strategyId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'marketRegime', 'rationale', 'emaFast', 'emaSlow',
+                           'rsiPeriod', 'stopLossAtrMult', 'takeProfitAtrMult', 'maxSpreadPips',
+                           'estimatedWinRate', 'confidenceScore', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'marketRegime', 'rationale', 'emaFast', 'emaSlow',
+                           'rsiPeriod', 'stopLossAtrMult', 'takeProfitAtrMult', 'maxSpreadPips',
+                           'estimatedWinRate', 'confidenceScore',
+                           'recommendedDirection', 'recommendedMode',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidAiStrategy(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(strategyId);
+      }
+    }
+  }
+}
